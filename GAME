@@ -1,0 +1,116 @@
+// =============================
+// NEON ESCAPE 
+// =============================
+
+// ---------- Sprite Kinds ----------
+namespace SpriteKind {
+    export const PowerUp = SpriteKind.create()
+}
+
+// ---------- Variables ----------
+let player: Sprite = null
+let enemySpeed = 40
+
+// ---------- Start Screen ----------
+game.splash("NEON ESCAPE", "Press A to Start")
+music.playMelody("C5 B A G A B C5", 120)
+
+// ---------- Player ----------
+player = sprites.create(img`
+    . . 2 2 2 2 . .
+    . 2 4 4 4 4 2 .
+    2 4 2 2 2 2 4 2
+    2 4 2 5 5 2 4 2
+    2 4 2 5 5 2 4 2
+    2 4 2 2 2 2 4 2
+    . 2 4 4 4 4 2 .
+    . . 2 2 2 2 . .
+`, SpriteKind.Player)
+
+// Movement + boundaries
+controller.moveSprite(player, 100, 100)
+player.setStayInScreen(true)
+
+// ---------- Game Setup ----------
+info.setLife(3)
+info.setScore(0)
+scene.setBackgroundColor(15)
+
+// ---------- Enemy Function ----------
+function spawnEnemy() {
+    let enemy = sprites.create(img`
+        . . 8 8 . .
+        . 8 2 2 8 .
+        8 2 8 8 2 8
+        8 2 8 8 2 8
+        . 8 2 2 8 .
+        . . 8 8 . .
+    `, SpriteKind.Enemy)
+
+    enemy.setPosition(randint(0, 160), 0)
+    enemy.setVelocity(randint(-30, 30), randint(enemySpeed, enemySpeed + 30))
+}
+
+// ---------- Power-Up Function ----------
+function spawnPowerUp() {
+    let power = sprites.create(img`
+        . . 5 5 . .
+        . 5 7 7 5 .
+        5 7 5 5 7 5
+        5 7 5 5 7 5
+        . 5 7 7 5 .
+        . . 5 5 . .
+    `, SpriteKind.PowerUp)
+
+    power.setPosition(randint(0, 160), 0)
+    power.setVelocity(0, 40)
+}
+
+// ---------- Spawn Systems ----------
+
+// Enemies
+game.onUpdateInterval(2000, function () {
+    spawnEnemy()
+})
+
+// Power-ups
+game.onUpdateInterval(8000, function () {
+    spawnPowerUp()
+})
+
+// ---------- Difficulty Scaling ----------
+game.onUpdateInterval(5000, function () {
+    enemySpeed += 5  // enemies get faster over time
+})
+
+// ---------- Score System ----------
+game.onUpdateInterval(1000, function () {
+    info.changeScoreBy(1)
+})
+
+// ---------- Collisions ----------
+
+// Player hits enemy
+sprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, function (player, enemy) {
+    enemy.destroy(effects.fire, 200)
+    info.changeLifeBy(-1)
+    music.zapped.play()
+})
+
+// Player collects power-up
+sprites.onOverlap(SpriteKind.Player, SpriteKind.PowerUp, function (player, power) {
+    power.destroy(effects.hearts, 200)
+
+    // Visual shield effect
+    player.startEffect(effects.halo, 2000)
+
+    // Bonus points
+    info.changeScoreBy(5)
+
+    music.powerUp.play()
+})
+
+// ---------- Game Over ----------
+info.onLifeZero(function () {
+    game.over(false, effects.dissolve)
+})
